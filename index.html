@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#00603a">
+<meta name="robots" content="noindex">
+<title>Fechamento da Quinzena</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚚</text></svg>">
+<style>
+:root{
+  --verde:#00603a; --verde-escuro:#004a2c; --verde-claro:#e3f0e9;
+  --amarelo:#ffc72c; --tinta:#1c2420; --cinza:#56615b; --linha:#cfd6d2;
+  --fundo:#eceeec; --papel:#fff; --erro:#a82015; --aviso:#fff3cf;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-padding:90px 0 170px}
+body{margin:0;background:var(--fundo);color:var(--tinta);font:18px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:920px;margin:0 auto;padding:16px 14px 40px}
+body.editando main{padding-bottom:190px}
+h1,h2,p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--amarelo);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+/* placa de rodovia */
+.placa{background:var(--verde);color:#fff;border-radius:14px;padding:5px}
+.placa>div{border:2px solid #fff;border-radius:10px;padding:16px 18px}
+.placa h1{font-size:clamp(1.5rem,6vw,2.2rem);line-height:1.15;letter-spacing:-.01em}
+.placa p{margin-top:4px}
+
+.btn{min-height:54px;border-radius:12px;border:2px solid var(--verde);background:var(--papel);color:var(--verde);font-weight:700;padding:10px 18px}
+.btn:hover{background:var(--verde-claro)}
+.btn:active{transform:translateY(1px)}
+.btn.cheio{background:var(--verde);color:#fff}
+.btn.cheio:hover{background:var(--verde-escuro)}
+.btn.amarelo{background:var(--amarelo);border-color:var(--amarelo);color:#1c2420}
+.btn.amarelo:hover{background:#f2b90f}
+.btn.perigo{border-color:var(--erro);color:var(--erro)}
+.btn.perigo:hover{background:#fbe9e7}
+.btn.largo{width:100%}
+.botoes{display:flex;flex-wrap:wrap;gap:10px}
+.botoes>.btn{flex:1 1 170px}
+
+/* início */
+.nova{margin:16px 0 26px;min-height:68px;font-size:1.25rem}
+.titulo{font-size:1.2rem;margin-bottom:10px}
+.lista{list-style:none;margin:0 0 30px;padding:0;display:grid;gap:10px}
+.lista a{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 16px;background:var(--papel);border:1px solid var(--linha);border-radius:12px;padding:16px 18px;color:inherit;text-decoration:none;font-weight:700;font-size:1.15rem}
+.lista a:hover{border-color:var(--verde);background:var(--verde-claro)}
+.lista a span:last-child{color:var(--verde)}
+.vazio{background:var(--papel);border-radius:12px;padding:22px 18px;margin-bottom:30px;color:var(--cinza)}
+.backup p{color:var(--cinza);margin-bottom:12px;font-size:1rem}
+
+/* quinzena */
+.topo{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.salvo{color:var(--verde);font-weight:600;font-size:1rem}
+.area{background:var(--papel);border:1px solid var(--linha);border-radius:14px;margin-top:18px;padding:16px}
+.area>header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 14px;padding-bottom:10px;border-bottom:3px solid var(--verde);margin-bottom:12px}
+.area h2{font-size:1.25rem}
+.sub{font-weight:800;font-size:1.25rem;color:var(--verde)}
+.dica{color:var(--cinza);font-size:1rem;margin-bottom:12px}
+.linha{display:grid;gap:10px;align-items:end;grid-template-columns:1fr 1fr;padding:14px 0;border-bottom:1px solid var(--linha)}
+.linha:first-child{padding-top:0}
+.linha>.inteiro{grid-column:1/-1}
+.campo{display:block;min-width:0}
+.campo>span{display:block;font-size:.95rem;color:var(--cinza);margin-bottom:3px}
+.campo input,.campo select{width:100%;height:52px;border:2px solid #8b9790;border-radius:10px;background:#fff;padding:0 12px;min-width:0}
+.campo input:focus,.campo select:focus{border-color:var(--verde);outline:3px solid var(--amarelo);outline-offset:0}
+.fim{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.res{font-weight:700}
+.res small{display:block;font-weight:400;color:var(--cinza);font-size:.95rem}
+.tirar{flex:none;width:48px;height:48px;border-radius:10px;border:0;background:transparent;color:var(--erro);display:grid;place-items:center}
+.tirar:hover{background:#fbe9e7}
+.aviso{grid-column:1/-1;background:var(--aviso);border-radius:8px;padding:8px 12px;font-size:1rem}
+.aviso:empty{display:none}
+.area .mais{margin-top:14px}
+details{margin-top:18px;background:var(--papel);border:1px solid var(--linha);border-radius:14px;padding:4px 16px}
+summary{cursor:pointer;font-weight:700;padding:14px 0}
+.taxas{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));padding-bottom:16px}
+.opcoes{margin-top:18px}
+
+.barra{position:fixed;inset:auto 0 0;background:var(--verde);color:#fff;border-top:5px solid var(--amarelo);z-index:5;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.barra>div{max-width:892px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.total{flex:1 1 240px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 12px}
+.total b{font-size:1.65rem;line-height:1.2}
+.barra .botoes{flex:1 1 320px;flex-wrap:nowrap}
+.barra .btn{flex:1 1 0;padding:8px 10px}
+
+dialog{border:0;border-radius:16px;padding:22px;width:min(440px,calc(100vw - 28px));color:inherit}
+dialog::backdrop{background:rgb(0 30 18/.6)}
+dialog h2{font-size:1.35rem;margin-bottom:12px}
+dialog p{margin-bottom:18px}
+dialog .campo{margin-bottom:14px}
+.escolha{display:grid;grid-template-columns:1fr 1fr;gap:10px;border:0;padding:0;margin:0 0 18px}
+.escolha legend{color:var(--cinza);font-size:.95rem;margin-bottom:3px;padding:0}
+.escolha label{position:relative;border:2px solid #8b9790;border-radius:12px;padding:10px;text-align:center;font-weight:700;cursor:pointer}
+.escolha small{display:block;font-weight:400}
+.escolha input{position:absolute;opacity:0}
+.escolha label:has(:checked){background:var(--verde);border-color:var(--verde);color:#fff}
+.escolha label:has(:focus-visible){outline:3px solid var(--amarelo)}
+
+#recado{position:fixed;left:50%;bottom:190px;transform:translateX(-50%);background:var(--tinta);color:#fff;border-radius:12px;padding:12px 18px;display:flex;align-items:center;gap:16px;width:max-content;max-width:calc(100vw - 28px);z-index:10}
+#recado[hidden]{display:none}
+#recado button{background:none;border:0;color:var(--amarelo);font-weight:800;min-height:44px;text-decoration:underline}
+#falha{background:var(--erro);color:#fff;padding:12px 16px;font-weight:700}
+
+@media (min-width:760px){
+  .fretes .linha{grid-template-columns:2.2fr 1fr 1.3fr 2fr}
+  .horas .linha{grid-template-columns:1.3fr 1fr 1.8fr 1.5fr}
+  .kms .linha{grid-template-columns:1.3fr 1.1fr 1.1fr 2fr}
+  .pedagios .linha{grid-template-columns:1fr 1fr 1.6fr}
+  .linha>.inteiro,.fim{grid-column:auto}
+  .linha{padding:7px 0;border:0}
+  .linha:not(:first-child) .campo>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .fim{min-height:52px;padding-left:8px}
+  body.editando main{padding-bottom:130px}
+  #recado{bottom:120px}
+}
+</style>
+</head>
+<body>
+<div id="falha" role="alert" hidden></div>
+<main id="tela"></main>
+<div id="barra"></div>
+<dialog id="janela"></dialog>
+<div id="recado" role="status" hidden></div>
+<datalist id="motoristas"></datalist>
+<input type="file" id="arquivo" accept=".json,application/json" hidden>
+
+<script>
+'use strict';
+/* ---------- Padrões (dinheiro sempre em centavos) ---------- */
+const TAXAS = { hora: 5000, km: 300, franquia: 100 };
+const FRETES = [['Frete 1', 62000], ['Frete 2', 52000], ['Coleta 1', 52000], ['Coleta 2', 62000]];
+const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const DIAS = ['dom','seg','ter','qua','qui','sex','sáb'];
+const CHAVE = 'fechamento-quinzena';
+
+/* ---------- Números ---------- */
+// Aceita 1129,77 | 1.129,77 | 1129.77 | 1,067,62. Vazio vira null.
+function lerNumero(txt, inteiro) {
+  let s = String(txt).replace(/[^\d.,]/g, '');
+  if (!/\d/.test(s)) return null;
+  if (inteiro) s = s.replace(/[.,](?=\d{3}(?!\d))/g, '');
+  const i = Math.max(s.lastIndexOf('.'), s.lastIndexOf(','));
+  if (i < 0) return Number(s);
+  const sep = s[i], depois = s.slice(i + 1), antes = s.slice(0, i);
+  const soPontos = !s.includes(',');
+  const repetido = antes.includes(sep);
+  const milhar = depois.length === 3 && (soPontos || repetido);
+  const limpo = antes.replace(/[.,]/g, '') || '0';
+  return Number(milhar ? limpo + depois : limpo + '.' + (depois || '0'));
+}
+const lerCentavos = t => { const n = lerNumero(t); return n === null ? null : Math.round(Number((n * 100).toFixed(4))); };
+const mostrarNumero = n => n === null ? '' : String(n).replace('.', ',');
+function mostrarValor(c) {
+  if (c === null) return '';
+  const a = Math.abs(c);
+  return (c < 0 ? '-' : '') + String(Math.floor(a / 100)).replace(/\B(?=(\d{3})+$)/g, '.') + ',' + String(a % 100).padStart(2, '0');
+}
+const reais = c => (c < 0 ? '-R$ ' : 'R$ ') + mostrarValor(Math.abs(c));
+function arrumarHora(t) {
+  t = t.trim();
+  const m = t.match(/^(\d{1,2})\s*[:;.,hH ]\s*(\d{1,2})\D*$/) || t.match(/^(\d{1,2})(\d{2})$/) || t.match(/^(\d{1,2})[hH]?()$/);
+  if (!m) return t;
+  const h = +m[1], min = +(m[2] || 0);
+  return h < 24 && min < 60 ? String(h).padStart(2, '0') + ':' + String(min).padStart(2, '0') : t;
+}
+
+/* ---------- Cálculos (mesmas fórmulas da planilha) ---------- */
+const calcFrete = f => Math.round((f.qtd || 0) * (f.valor || 0));            // =B*C
+const temHora = h => h.hora.trim() !== '';                                    // CONT.VALORES
+function calcKm(k, t) {                                                       // =(volta-saída-100)*3
+  if (k.saida === null || k.volta === null || k.volta < k.saida) return { rodado: 0, valor: 0 };
+  const rodado = Number((k.volta - k.saida).toFixed(3));
+  return { rodado, valor: rodado > t.franquia ? Math.round((rodado - t.franquia) * t.km) : 0 };
+}
+const calcPedagio = p => (p.total || 0) - (p.desconto || 0);                  // =A-B
+const soma = (l, f) => l.reduce((s, x) => s + f(x), 0);
+function calcular(q) {
+  const r = {
+    fretes: soma(q.fretes, calcFrete),
+    qtdHoras: q.horas.filter(temHora).length,
+    kmRodado: Number(soma(q.kms, k => calcKm(k, q.taxas).rodado).toFixed(3)),
+    kms: soma(q.kms, k => calcKm(k, q.taxas).valor),
+    pedagios: soma(q.pedagios, calcPedagio)
+  };
+  r.horas = r.qtdHoras * q.taxas.hora;
+  r.total = r.fretes + r.horas + r.kms + r.pedagios;
+  return r;
+}
+
+/* ---------- Dados ---------- */
+const NOVA_LINHA = {
+  fretes: () => ({ desc: '', qtd: null, valor: null }),
+  horas: () => ({ data: '', hora: '', motorista: '' }),
+  kms: () => ({ data: '', saida: null, volta: null }),
+  pedagios: () => ({ total: null, desconto: null })
+};
+const chaveValida = k => /^\d{4}-(0[1-9]|1[0-2])-[12]$/.test(k);
+function normalizar(q) {
+  const r = { taxas: { ...TAXAS } };
+  for (const t in TAXAS) if (Number.isFinite(q?.taxas?.[t])) r.taxas[t] = q.taxas[t];
+  for (const area in NOVA_LINHA) {
+    r[area] = (Array.isArray(q?.[area]) ? q[area] : []).map(l => {
+      const n = NOVA_LINHA[area]();
+      for (const c in n) {
+        const v = l?.[c];
+        if (n[c] === null ? Number.isFinite(v) : typeof v === 'string') n[c] = v;
+      }
+      return n;
+    });
+  }
+  return r;
+}
+function lerPacote(texto) {
+  const d = JSON.parse(texto);
+  if (!d || typeof d.quinzenas !== 'object' || !d.quinzenas) throw new Error('formato');
+  const quinzenas = {};
+  for (const k in d.quinzenas) if (chaveValida(k)) quinzenas[k] = normalizar(d.quinzenas[k]);
+  return { quinzenas, ultimoBackup: typeof d.ultimoBackup === 'string' ? d.ultimoBackup : '' };
+}
+function carregar() {
+  let bruto = null;
+  try {
+    bruto = localStorage.getItem(CHAVE);
+    if (bruto) return lerPacote(bruto);
+  } catch (e) {
+    try { if (bruto) localStorage.setItem(CHAVE + '-danificado', bruto); } catch (_) {}
+    falha('Não consegui ler os dados salvos neste navegador. Restaure um backup.');
+  }
+  return { quinzenas: {}, ultimoBackup: '' };
+}
+function salvar() {
+  try {
+    localStorage.setItem(CHAVE, JSON.stringify(dados));
+    $('falha').hidden = true;
+    return true;
+  } catch (e) {
+    falha('ATENÇÃO: não foi possível salvar neste navegador. Copie o fechamento antes de sair.');
+    return false;
+  }
+}
+const nome = k => { const [a, m, n] = k.split('-'); return `${MESES[m - 1]}-${n} / ${a}`; };
+const chaves = () => Object.keys(dados.quinzenas).sort().reverse();
+function criar(k) {
+  const lista = chaves(), base = dados.quinzenas[lista.find(x => x < k) || lista[0]];
+  const fretes = base && base.fretes.filter(f => f.desc.trim() || f.valor);
+  return {
+    taxas: { ...(base ? base.taxas : TAXAS) },
+    fretes: fretes && fretes.length ? fretes.map(f => ({ ...f, qtd: null })) : FRETES.map(([desc, valor]) => ({ desc, qtd: null, valor })),
+    horas: [NOVA_LINHA.horas()], kms: [NOVA_LINHA.kms()], pedagios: [NOVA_LINHA.pedagios()]
+  };
+}
+
+/* ---------- Texto para o WhatsApp ---------- */
+const diaMes = d => d ? d.slice(8) + '/' + d.slice(5, 7) : 'sem data';
+function gerarTexto(k) {
+  const q = dados.quinzenas[k], r = calcular(q), t = q.taxas, s = [];
+  s.push(`*FECHAMENTO ${nome(k).toUpperCase()}*`, '', '*1. FRETES*');
+  q.fretes.filter(f => f.qtd).forEach(f => s.push(`${f.desc.trim() || 'Frete'}: ${mostrarNumero(f.qtd)} x ${reais(f.valor || 0)} = ${reais(calcFrete(f))}`));
+  s.push(`*Subtotal: ${reais(r.fretes)}*`, '', '*2. HORAS EXCEDENTES*');
+  q.horas.filter(temHora).forEach((h, i) => s.push(`${i + 1}) ${diaMes(h.data)} - ${h.hora.trim()}${h.motorista.trim() ? ' - ' + h.motorista.trim() : ''} - ${reais(t.hora)}`));
+  s.push(`*Subtotal: ${r.qtdHoras} x ${reais(t.hora)} = ${reais(r.horas)}*`, '', '*3. KM EXCEDENTES*');
+  const kms = q.kms.filter(x => x.saida !== null || x.volta !== null);
+  if (kms.length) s.push(`(acima de ${mostrarNumero(t.franquia)} km, ${reais(t.km)} por km)`);
+  kms.forEach(x => { const c = calcKm(x, t); s.push(`${diaMes(x.data)} - saída ${mostrarNumero(x.saida) || '?'}, volta ${mostrarNumero(x.volta) || '?'} = ${mostrarNumero(c.rodado)} km - ${reais(c.valor)}`); });
+  s.push(`*Subtotal: ${mostrarNumero(r.kmRodado)} km rodados = ${reais(r.kms)}*`, '', '*4. PEDÁGIOS*');
+  q.pedagios.filter(p => p.total !== null || p.desconto !== null).forEach(p => s.push(`${reais(p.total || 0)} - desconto ${reais(p.desconto || 0)} = ${reais(calcPedagio(p))}`));
+  s.push(`*Subtotal: ${reais(r.pedagios)}*`, '', '*5. RESUMO GERAL*',
+    `Fretes: ${reais(r.fretes)}`, `Horas excedentes: ${reais(r.horas)}`, `KM excedentes: ${reais(r.kms)}`, `Pedágios: ${reais(r.pedagios)}`,
+    '', `*TOTAL GERAL DA QUINZENA: ${reais(r.total)}*`);
+  return s.join('\n');
+}
+async function copiar(texto) {
+  try { await navigator.clipboard.writeText(texto); return true; } catch (e) {}
+  const a = el('textarea', { value: texto, style: 'position:fixed;opacity:0' });
+  document.body.append(a); a.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  a.remove(); return ok;
+}
+
+/* ---------- Interface ---------- */
+const $ = id => document.getElementById(id);
+function el(tag, props = {}, ...filhos) {
+  const e = document.createElement(tag);
+  for (const p in props) {
+    if (p === 'style' || p === 'list' || p.startsWith('aria-')) e.setAttribute(p, props[p]);
+    else e[p] = props[p];
+  }
+  e.append(...filhos.filter(x => x !== null));
+  return e;
+}
+const botao = (texto, classe, onclick) => el('button', { type: 'button', className: 'btn ' + classe, onclick }, texto);
+function falha(t) { $('falha').textContent = t; $('falha').hidden = false; }
+let relogio;
+function recado(texto, acao, rotulo) {
+  const r = $('recado');
+  r.replaceChildren(el('span', {}, texto));
+  if (acao) r.append(el('button', { type: 'button', onclick: () => { r.hidden = true; acao(); } }, rotulo));
+  r.hidden = false;
+  clearTimeout(relogio); relogio = setTimeout(() => r.hidden = true, acao ? 8000 : 4000);
+}
+function abrirJanela(...c) { $('janela').replaceChildren(...c); if (!$('janela').open) $('janela').showModal(); }
+const fecharJanela = () => $('janela').close();
+function confirmar(titulo, texto, sim, classe, acao) {
+  abrirJanela(el('h2', {}, titulo), el('p', {}, texto), el('div', { className: 'botoes' },
+    botao('Cancelar', '', fecharJanela), botao(sim, classe, () => { fecharJanela(); acao(); })));
+}
+
+let atual = null, atualizadores = [];
+function desenhar() {
+  const k = location.hash.slice(1);
+  atual = dados.quinzenas[k] ? k : null;
+  atualizadores = [];
+  document.body.classList.toggle('editando', !!atual);
+  document.title = atual ? nome(atual) + ' - Fechamento' : 'Fechamento da Quinzena';
+  $('barra').replaceChildren();
+  atual ? telaQuinzena() : telaInicio();
+}
+
+function telaInicio() {
+  const lista = chaves();
+  $('tela').replaceChildren(
+    el('div', { className: 'placa' }, el('div', {}, el('h1', {}, 'Fechamento da Quinzena'), el('p', {}, 'Fretes, horas, KM e pedágios'))),
+    botao('+ Nova quinzena', 'amarelo largo nova', () => janelaQuinzena()),
+    el('h2', { className: 'titulo' }, 'Quinzenas salvas'),
+    lista.length
+      ? el('ul', { className: 'lista' }, ...lista.map(k => el('li', {}, el('a', { href: '#' + k }, el('span', {}, nome(k)), el('span', { className: 'num' }, reais(calcular(dados.quinzenas[k]).total))))))
+      : el('p', { className: 'vazio' }, 'Nenhuma quinzena ainda. Toque em "Nova quinzena" para começar.'),
+    el('section', { className: 'backup' },
+      el('h2', { className: 'titulo' }, 'Cópia de segurança'),
+      el('p', {}, 'As quinzenas ficam só neste aparelho. Salve um backup de vez em quando, ou para levar tudo do computador para o celular. ' +
+        (dados.ultimoBackup ? 'Último backup: ' + dados.ultimoBackup + '.' : 'Nenhum backup feito ainda.')),
+      el('div', { className: 'botoes' }, botao('Salvar backup', '', fazerBackup), botao('Restaurar backup', '', () => $('arquivo').click())))
+  );
+}
+
+function janelaQuinzena(mudar) {
+  const h = new Date();
+  const [a, m, n] = mudar ? mudar.split('-').map(Number) : [h.getFullYear(), h.getMonth() + 1, h.getDate() <= 15 ? 1 : 2];
+  const mes = el('select', {}, ...MESES.map((x, i) => el('option', { value: String(i + 1).padStart(2, '0'), selected: i + 1 === m }, x)));
+  const ano = el('select', {}, ...Array.from({ length: 13 }, (_, i) => a - 6 + i).map(x => el('option', { value: x, selected: x === a }, String(x))));
+  const opcao = (v, dias) => el('label', {}, el('input', { type: 'radio', name: 'n', value: v, checked: v === n }), 'Quinzena ' + v, el('small', {}, dias));
+  const erro = el('p', { className: 'aviso' });
+  const form = el('form', { onsubmit: e => {
+    e.preventDefault();
+    const k = `${ano.value}-${mes.value}-${form.querySelector('[name=n]:checked').value}`;
+    if (mudar) {
+      if (k === mudar) return fecharJanela();
+      if (dados.quinzenas[k]) { erro.textContent = nome(k) + ' já existe. Escolha outra.'; return; }
+      dados.quinzenas[k] = dados.quinzenas[mudar]; delete dados.quinzenas[mudar];
+      salvar(); fecharJanela(); location.replace('#' + k); return;
+    }
+    if (dados.quinzenas[k]) recado(nome(k) + ' já existia, abri ela para você.');
+    else { dados.quinzenas[k] = criar(k); salvar(); }
+    fecharJanela(); location.hash = k;
+  } },
+    el('h2', {}, mudar ? 'Mudar mês ou quinzena' : 'Nova quinzena'),
+    el('label', { className: 'campo' }, el('span', {}, 'Mês'), mes),
+    el('fieldset', { className: 'escolha' }, el('legend', {}, 'Qual quinzena?'), opcao(1, 'dia 1 ao 15'), opcao(2, 'dia 16 ao fim')),
+    el('label', { className: 'campo' }, el('span', {}, 'Ano'), ano), erro,
+    el('div', { className: 'botoes' }, botao('Cancelar', '', fecharJanela), el('button', { className: 'btn cheio' }, mudar ? 'Mudar' : 'Abrir')));
+  abrirJanela(form);
+}
+
+/* Campos */
+function campo(rotulo, obj, prop, tipo, extra = {}) {
+  const ler = { valor: lerCentavos, numero: t => lerNumero(t), km: t => lerNumero(t, true), hora: t => t, texto: t => t }[tipo];
+  const mostrar = tipo === 'valor' ? mostrarValor : tipo === 'numero' || tipo === 'km' ? mostrarNumero : v => v;
+  const modo = tipo === 'texto' ? 'text' : tipo === 'valor' || tipo === 'numero' ? 'decimal' : 'numeric';
+  const i = el('input', { type: 'text', value: mostrar(obj[prop]), inputMode: modo, autocomplete: 'off', enterKeyHint: 'next', ...extra });
+  i.oninput = () => { obj[prop] = ler(i.value); mudou(); };
+  i.onfocus = () => { if (tipo !== 'texto') i.select(); };
+  i.onblur = () => {
+    if (tipo === 'hora') { const h = arrumarHora(i.value); if (h !== obj[prop]) { obj[prop] = h; mudou(); } }
+    i.value = mostrar(obj[prop]);
+    if (prop === 'motorista') listarMotoristas();
+  };
+  return el('label', { className: 'campo' }, el('span', {}, rotulo), i);
+}
+function campoData(obj) {
+  const [a, m, n] = atual.split('-').map(Number), dentro = [], fora = [];
+  const p2 = x => String(x).padStart(2, '0');
+  const opt = (y, me, d) => {
+    const v = `${y}-${p2(me)}-${p2(d)}`;
+    return el('option', { value: v }, `${p2(d)}/${p2(me)} ${DIAS[new Date(y, me - 1, d).getDay()]}`);
+  };
+  for (const desl of [0, -1, 1]) {
+    const b = new Date(a, m - 1 + desl, 1), y = b.getFullYear(), me = b.getMonth() + 1, fim = new Date(y, me, 0).getDate();
+    for (let d = 1; d <= fim; d++) (desl === 0 && (n === 1 ? d <= 15 : d > 15) ? dentro : fora).push(opt(y, me, d));
+  }
+  const s = el('select', {}, el('option', { value: '' }, 'Escolher'), ...dentro, el('optgroup', { label: 'Outras datas' }, ...fora));
+  if (obj.data && ![...s.options].some(o => o.value === obj.data)) s.append(el('option', { value: obj.data }, obj.data.split('-').reverse().join('/')));
+  s.value = obj.data;
+  s.onchange = () => { obj.data = s.value; mudou(); };
+  return el('label', { className: 'campo' }, el('span', {}, 'Data'), s);
+}
+function listarMotoristas() {
+  const vistos = new Map();
+  for (const k of chaves()) for (const h of dados.quinzenas[k].horas) {
+    const x = h.motorista.trim(); if (x && !vistos.has(x.toLowerCase())) vistos.set(x.toLowerCase(), x);
+  }
+  $('motoristas').replaceChildren(...[...vistos.values()].sort().map(value => el('option', { value })));
+}
+
+function mudou() {
+  const ok = salvar();
+  atualizadores.forEach(f => f());
+  const s = $('salvo'); if (s) s.textContent = ok ? '✓ Tudo salvo' : 'Não salvou';
+}
+
+const AREAS = {
+  fretes: { titulo: '1. Fretes', mais: '+ Adicionar frete ou coleta', linha: (f) => {
+    const desc = campo('Descrição', f, 'desc', 'texto', { placeholder: 'Ex.: Frete 3' }); desc.classList.add('inteiro');
+    return { campos: [desc, campo('Quantidade', f, 'qtd', 'numero', { placeholder: '0' }), campo('Valor unitário', f, 'valor', 'valor', { placeholder: '0,00' })],
+      res: () => [reais(calcFrete(f))] };
+  } },
+  horas: { titulo: '2. Horas excedentes', mais: '+ Adicionar hora', dica: q => `Cada hora preenchida vale ${reais(q.taxas.hora)}. Pode digitar direto: 1917 vira 19:17.`, linha: (h, q) => {
+    const mot = campo('Motorista', h, 'motorista', 'texto', { list: 'motoristas', autocapitalize: 'words' }); mot.classList.add('inteiro');
+    return { campos: [campoData(h), campo('Hora excedente', h, 'hora', 'hora', { placeholder: '00:00' }), mot],
+      res: () => [reais(temHora(h) ? q.taxas.hora : 0)],
+      aviso: () => !temHora(h) && (h.data || h.motorista.trim()) ? 'Falta a hora. Sem ela, esta linha não entra na conta.' : '' };
+  } },
+  kms: { titulo: '3. KM excedentes', mais: '+ Adicionar KM', dica: q => `Até ${mostrarNumero(q.taxas.franquia)} km não soma nada. Acima disso, ${reais(q.taxas.km)} por km.`, linha: (k, q) => {
+    const data = campoData(k); data.classList.add('inteiro');
+    return { campos: [data, campo('KM saída', k, 'saida', 'km'), campo('KM volta', k, 'volta', 'km')],
+      res: () => { const c = calcKm(k, q.taxas); return [reais(c.valor), mostrarNumero(c.rodado) + ' km rodados']; },
+      aviso: () => k.saida !== null && k.volta !== null && k.volta < k.saida ? 'O KM de volta está menor que o de saída. Confira.' : '' };
+  } },
+  pedagios: { titulo: '4. Pedágios', mais: '+ Adicionar pedágio', linha: (p) => ({
+    campos: [campo('Total', p, 'total', 'valor', { placeholder: '0,00' }), campo('Desconto', p, 'desconto', 'valor', { placeholder: '0,00' })],
+    res: () => [reais(calcPedagio(p)), 'valor a pagar'],
+    aviso: () => (p.desconto || 0) > (p.total || 0) ? 'O desconto está maior que o total. Confira.' : '' }) }
+};
+const LIXO = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
+
+function montarArea(area, q) {
+  const def = AREAS[area], linhas = el('div'), sub = el('span', { className: 'sub num' }), dica = def.dica ? el('p', { className: 'dica' }) : null;
+  let renovar = [];
+  function preencher() {
+    renovar = [];
+    linhas.replaceChildren(...q[area].map((item, i) => {
+      const d = def.linha(item, q), res = el('div', { className: 'res num' }), aviso = el('div', { className: 'aviso' });
+      const tirar = el('button', { type: 'button', className: 'tirar', innerHTML: LIXO, title: 'Apagar linha', 'aria-label': 'Apagar linha ' + (i + 1), onclick: () => {
+        const k = atual;
+        q[area].splice(i, 1); preencher(); mudou();
+        recado('Linha apagada.', () => {
+          const alvo = dados.quinzenas[k]; if (!alvo) return;
+          alvo[area].splice(i, 0, item); salvar(); if (atual === k) desenhar();
+        }, 'Desfazer');
+      } });
+      renovar.push(() => {
+        const [v, info] = d.res();
+        res.replaceChildren(v, info ? el('small', {}, info) : '');
+        aviso.textContent = d.aviso ? d.aviso() : '';
+      });
+      return el('div', { className: 'linha' }, ...d.campos, el('div', { className: 'fim' }, res, tirar), aviso);
+    }));
+    renovar.forEach(f => f());
+  }
+  preencher();
+  atualizadores.push(() => { renovar.forEach(f => f()); sub.textContent = reais(calcular(q)[area]); if (dica) dica.textContent = def.dica(q); });
+  return el('section', { className: 'area ' + area },
+    el('header', {}, el('h2', {}, def.titulo), sub), dica, linhas,
+    botao(def.mais, 'largo mais', () => {
+      q[area].push(NOVA_LINHA[area]()); preencher(); mudou();
+      linhas.lastElementChild.querySelector('input,select').focus();
+    }));
+}
+
+function telaQuinzena() {
+  const k = atual, q = dados.quinzenas[k], total = el('b', { className: 'num' });
+  listarMotoristas();
+  $('tela').replaceChildren(
+    el('div', { className: 'topo' }, botao('← Voltar', '', () => location.hash = ''), el('span', { id: 'salvo', className: 'salvo' })),
+    el('div', { className: 'placa' }, el('div', {}, el('h1', {}, nome(k)), el('p', {}, k.endsWith('1') ? 'Do dia 1 ao 15' : 'Do dia 16 ao fim do mês'))),
+    ...Object.keys(AREAS).map(a => montarArea(a, q)),
+    el('details', {}, el('summary', {}, 'Mudar os valores da conta'),
+      el('p', { className: 'dica' }, 'Só muda nesta quinzena e nas novas. As antigas ficam como estão.'),
+      el('div', { className: 'taxas' }, campo('Valor de cada hora', q.taxas, 'hora', 'valor'), campo('Valor por KM excedente', q.taxas, 'km', 'valor'), campo('KM que não soma', q.taxas, 'franquia', 'km'))),
+    el('div', { className: 'botoes opcoes' },
+      botao('Mudar mês ou quinzena', '', () => janelaQuinzena(k)),
+      botao('Apagar quinzena', 'perigo', () => confirmar('Apagar ' + nome(k) + '?', 'Tudo que foi preenchido nela será perdido.', 'Apagar', 'perigo', () => {
+        delete dados.quinzenas[k]; salvar(); location.hash = ''; recado('Quinzena apagada.');
+      }))));
+  $('barra').replaceChildren(el('div', { className: 'barra' }, el('div', {},
+    el('div', { className: 'total' }, el('span', {}, 'Total da quinzena'), total),
+    el('div', { className: 'botoes' },
+      botao('Copiar tudo', 'amarelo', async () => {
+        const t = gerarTexto(k);
+        if (await copiar(t)) recado('Copiado! Agora é só colar no WhatsApp.');
+        else abrirJanela(el('h2', {}, 'Copie o texto abaixo'), el('textarea', { value: t, rows: 12, style: 'width:100%;font:inherit;margin-bottom:14px' }), botao('Fechar', 'largo', fecharJanela));
+      }),
+      botao('WhatsApp', '', () => window.open('https://wa.me/?text=' + encodeURIComponent(gerarTexto(k)), '_blank', 'noopener'))))));
+  atualizadores.push(() => { total.textContent = reais(calcular(q).total); });
+  atualizadores.forEach(f => f());
+  $('salvo').textContent = '✓ Tudo salvo';
+}
+
+/* Backup */
+function fazerBackup() {
+  if (!chaves().length) return recado('Ainda não há quinzenas para salvar.');
+  const h = new Date(), p = x => String(x).padStart(2, '0');
+  dados.ultimoBackup = `${p(h.getDate())}/${p(h.getMonth() + 1)}/${h.getFullYear()}`;
+  salvar();
+  const url = URL.createObjectURL(new Blob([JSON.stringify(dados, null, 1)], { type: 'application/json' }));
+  const a = el('a', { href: url, download: `backup-fechamento-${h.getFullYear()}-${p(h.getMonth() + 1)}-${p(h.getDate())}.json` });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+  desenhar(); recado('Backup salvo na pasta Downloads.');
+}
+$('arquivo').onchange = async e => {
+  const arq = e.target.files[0]; e.target.value = '';
+  if (!arq) return;
+  let novo;
+  try { novo = lerPacote(await arq.text()); } catch (_) { return recado('Esse arquivo não é um backup deste sistema.'); }
+  const ks = Object.keys(novo.quinzenas), iguais = ks.filter(k => dados.quinzenas[k]);
+  if (!ks.length) return recado('Esse backup está vazio.');
+  confirmar('Restaurar backup?', `O arquivo tem ${ks.length} quinzena(s). ` + (iguais.length ? `Estas já existem aqui e serão substituídas: ${iguais.map(nome).join(', ')}.` : 'Nada do que já existe será alterado.'), 'Restaurar', 'cheio', () => {
+    Object.assign(dados.quinzenas, novo.quinzenas);
+    if (salvar()) recado('Backup restaurado.');
+    desenhar();
+  });
+};
+
+/* Enter pula para o próximo campo */
+$('tela').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+  e.preventDefault();
+  const c = [...$('tela').querySelectorAll('.area input,.area select,.area .mais')], p = c[c.indexOf(e.target) + 1];
+  p ? p.focus() : e.target.blur();
+});
+addEventListener('hashchange', () => { if ($('janela').open) fecharJanela(); desenhar(); scrollTo(0, 0); });
+addEventListener('storage', e => { if (e.key === CHAVE) { dados = carregar(); desenhar(); } });
+
+let dados = carregar();
+desenhar();
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+</script>
+</body>
+</html>
