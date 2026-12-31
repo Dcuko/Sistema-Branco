@@ -283,6 +283,124 @@ async function copiar(texto) {
   a.remove(); return ok;
 }
 
+/* ---------- Imagem em formato de planilha ---------- */
+const COLUNAS = [170, 140, 140, 140, 170];
+// Cada linha: { c: [[texto, colunas ocupadas, alinhamento]], fundo, cor, forte, fonte }
+function linhasPlanilha(k) {
+  const q = dados.quinzenas[k], r = calcular(q), t = q.taxas, s = [];
+  const E = 'left', C = 'center', D = 'right';
+  const titulo = x => s.push({ c: [[x, 5, E]], fundo: '#00603a', cor: '#fff', forte: true });
+  const cabecalho = (...c) => s.push({ c, fundo: '#e3f0e9', forte: true });
+  const corpo = l => l.length ? l.forEach(c => s.push({ c })) : s.push({ c: [['Nenhum lançamento', 5, C]], cor: '#56615b' });
+  const subtotal = (x, v) => s.push({ c: [[x, 4, D], [reais(v), 1, D]], fundo: '#eceeec', forte: true });
+  const espaco = () => s.push({ c: [['', 5, E]], altura: 14 });
+
+  s.push({ c: [['FECHAMENTO ' + nome(k).toUpperCase(), 5, C]], fundo: '#00603a', cor: '#fff', forte: true, fonte: 23, altura: 52 });
+  espaco();
+  titulo('1. FRETES');
+  cabecalho(['Descrição', 2, E], ['Quantidade', 1, C], ['Valor unitário', 1, D], ['Total', 1, D]);
+  corpo(q.fretes.filter(f => f.qtd).map(f => [[f.desc.trim() || 'Frete', 2, E], [mostrarNumero(f.qtd), 1, C], [reais(f.valor || 0), 1, D], [reais(calcFrete(f)), 1, D]]));
+  subtotal('Subtotal', r.fretes);
+  espaco();
+  titulo('2. HORAS EXCEDENTES');
+  cabecalho(['Data', 1, C], ['Hora', 1, C], ['Motorista', 2, E], ['Valor', 1, D]);
+  corpo(q.horas.filter(temHora).map(h => [[diaMes(h.data), 1, C], [h.hora.trim(), 1, C], [h.motorista.trim(), 2, E], [reais(t.hora), 1, D]]));
+  subtotal(`Subtotal (${r.qtdHoras} x ${reais(t.hora)})`, r.horas);
+  espaco();
+  titulo(`3. KM EXCEDENTES (acima de ${mostrarNumero(t.franquia)} km, ${reais(t.km)} por km)`);
+  cabecalho(['Data', 1, C], ['KM saída', 1, C], ['KM volta', 1, C], ['KM rodados', 1, C], ['Valor', 1, D]);
+  corpo(q.kms.filter(x => x.saida !== null || x.volta !== null).map(x => {
+    const c = calcKm(x, t);
+    return [[diaMes(x.data), 1, C], [mostrarNumero(x.saida) || '?', 1, C], [mostrarNumero(x.volta) || '?', 1, C], [mostrarNumero(c.rodado), 1, C], [reais(c.valor), 1, D]];
+  }));
+  subtotal(`Subtotal (${mostrarNumero(r.kmRodado)} km rodados)`, r.kms);
+  espaco();
+  titulo('4. PEDÁGIOS');
+  cabecalho(['Total', 2, D], ['Desconto', 2, D], ['Valor a pagar', 1, D]);
+  corpo(q.pedagios.filter(p => p.total !== null || p.desconto !== null).map(p => [[reais(p.total || 0), 2, D], [reais(p.desconto || 0), 2, D], [reais(calcPedagio(p)), 1, D]]));
+  subtotal('Subtotal', r.pedagios);
+  espaco();
+  titulo('5. RESUMO GERAL');
+  [['Fretes', r.fretes], ['Horas excedentes', r.horas], ['KM excedentes', r.kms], ['Pedágios', r.pedagios]].forEach(([x, v]) => s.push({ c: [[x, 4, E], [reais(v), 1, D]] }));
+  s.push({ c: [['TOTAL GERAL DA QUINZENA', 3, E], [reais(r.total), 2, D]], fundo: '#ffc72c', forte: true, fonte: 22, altura: 50 });
+  return s;
+}
+function quebrarTexto(ctx, texto, largura) {
+  const linhas = [];
+  let l = '';
+  for (let p of texto.split(/\s+/)) {
+    if (l && ctx.measureText(l + ' ' + p).width > largura) { linhas.push(l); l = ''; }
+    l = l ? l + ' ' + p : p;
+    while (ctx.measureText(l).width > largura && l.length > 1) { // palavra maior que a célula
+      let n = l.length - 1;
+      while (n > 1 && ctx.measureText(l.slice(0, n)).width > largura) n--;
+      linhas.push(l.slice(0, n)); l = l.slice(n);
+    }
+  }
+  linhas.push(l);
+  return linhas;
+}
+function gerarImagem(k) {
+  const M = 10, FOLGA = 10, canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+  const fonte = l => `${l.forte ? 'bold ' : ''}${l.fonte || 17}px Calibri, Carlito, Roboto, "Segoe UI", Arial, sans-serif`;
+  const larg = COLUNAS.reduce((a, b) => a + b, 0) + 2 * M;
+  let alt = 2 * M;
+  const linhas = linhasPlanilha(k).map(l => {
+    ctx.font = fonte(l);
+    let col = 0;
+    const cel = l.c.map(([texto, n, al]) => {
+      const x = COLUNAS.slice(0, col).reduce((a, b) => a + b, M), w = COLUNAS.slice(col, col + n).reduce((a, b) => a + b, 0);
+      col += n;
+      return { x, w, al, txt: quebrarTexto(ctx, texto, w - 2 * FOLGA) };
+    });
+    const passo = (l.fonte || 17) * 1.25;
+    const n = Math.max(...cel.map(c => c.txt.length)), h = Math.max(l.altura || 32, n > 1 ? Math.ceil(n * passo + 10) : 0);
+    const y = alt - M; alt += h;
+    return { ...l, cel, passo, y, h };
+  });
+  const escala = Math.min(2, Math.sqrt(16e6 / (larg * alt))); // limite de tamanho do iPhone
+  canvas.width = Math.floor(larg * escala); canvas.height = Math.floor(alt * escala);
+  ctx.scale(escala, escala);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, larg, alt);
+  ctx.textBaseline = 'middle'; ctx.strokeStyle = '#aab3ae'; ctx.lineWidth = 1;
+  for (const l of linhas) {
+    ctx.font = fonte(l);
+    for (const c of l.cel) {
+      ctx.fillStyle = l.fundo || '#fff'; ctx.fillRect(c.x, l.y, c.w, l.h);
+      ctx.strokeRect(c.x + .5, l.y + .5, c.w, l.h);
+      ctx.fillStyle = l.cor || '#1c2420'; ctx.textAlign = c.al;
+      const x = c.al === 'left' ? c.x + FOLGA : c.al === 'right' ? c.x + c.w - FOLGA : c.x + c.w / 2;
+      c.txt.forEach((t, i) => ctx.fillText(t, x, l.y + l.h / 2 + (i - (c.txt.length - 1) / 2) * l.passo + 1));
+    }
+  }
+  // Conversão síncrona: copiar e compartilhar precisam acontecer logo após o toque.
+  const bin = atob(canvas.toDataURL('image/png').split(',')[1]);
+  return new File([Uint8Array.from(bin, c => c.charCodeAt(0))], `fechamento-${k}.png`, { type: 'image/png' });
+}
+async function copiarImagem(arq) {
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': arq })]); return true; } catch (e) { return false; }
+}
+function mostrarImagem(arq) {
+  const url = URL.createObjectURL(arq);
+  abrirJanela(el('h2', {}, 'Imagem do fechamento'),
+    el('p', {}, 'Este navegador não deixou copiar sozinho. Segure o dedo na imagem (ou clique com o botão direito) para copiar, ou baixe.'),
+    el('img', { src: url, alt: 'Planilha do fechamento', style: 'display:block;width:100%;border:1px solid var(--linha);margin-bottom:14px' }),
+    el('div', { className: 'botoes' }, botao('Fechar', '', fecharJanela),
+      botao('Baixar imagem', 'cheio', () => { const a = el('a', { href: url, download: arq.name }); document.body.append(a); a.click(); a.remove(); })));
+  $('janela').addEventListener('close', () => setTimeout(() => URL.revokeObjectURL(url), 10000), { once: true });
+}
+async function enviarWhatsApp(k) {
+  const arq = gerarImagem(k);
+  // Celular: abre o compartilhar com a imagem já anexada.
+  if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [arq] })) {
+    try { await navigator.share({ files: [arq] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  // Computador: o link do WhatsApp não aceita imagem, então ela vai copiada para colar na conversa.
+  if (!await copiarImagem(arq)) return mostrarImagem(arq);
+  recado('Imagem copiada! Escolha a conversa e cole (Ctrl+V).');
+  window.open('https://wa.me/?text=' + encodeURIComponent('Fechamento ' + nome(k)), '_blank', 'noopener');
+}
+
 /* ---------- Interface ---------- */
 const $ = id => document.getElementById(id);
 function el(tag, props = {}, ...filhos) {
@@ -483,6 +601,11 @@ function telaQuinzena() {
       el('p', { className: 'dica' }, 'Só muda nesta quinzena e nas novas. As antigas ficam como estão.'),
       el('div', { className: 'taxas' }, campo('Valor de cada hora', q.taxas, 'hora', 'valor'), campo('Valor por KM excedente', q.taxas, 'km', 'valor'), campo('KM que não soma', q.taxas, 'franquia', 'km'))),
     el('div', { className: 'botoes opcoes' },
+      botao('Copiar em texto', '', async () => {
+        const t = gerarTexto(k);
+        if (await copiar(t)) recado('Texto copiado! Agora é só colar no WhatsApp.');
+        else abrirJanela(el('h2', {}, 'Copie o texto abaixo'), el('textarea', { value: t, rows: 12, style: 'width:100%;font:inherit;margin-bottom:14px' }), botao('Fechar', 'largo', fecharJanela));
+      }),
       botao('Mudar mês ou quinzena', '', () => janelaQuinzena(k)),
       botao('Apagar quinzena', 'perigo', () => confirmar('Apagar ' + nome(k) + '?', 'Tudo que foi preenchido nela será perdido.', 'Apagar', 'perigo', () => {
         delete dados.quinzenas[k]; salvar(); location.hash = ''; recado('Quinzena apagada.');
@@ -490,12 +613,12 @@ function telaQuinzena() {
   $('barra').replaceChildren(el('div', { className: 'barra' }, el('div', {},
     el('div', { className: 'total' }, el('span', {}, 'Total da quinzena'), total),
     el('div', { className: 'botoes' },
-      botao('Copiar tudo', 'amarelo', async () => {
-        const t = gerarTexto(k);
-        if (await copiar(t)) recado('Copiado! Agora é só colar no WhatsApp.');
-        else abrirJanela(el('h2', {}, 'Copie o texto abaixo'), el('textarea', { value: t, rows: 12, style: 'width:100%;font:inherit;margin-bottom:14px' }), botao('Fechar', 'largo', fecharJanela));
+      botao('Copiar imagem', 'amarelo', async () => {
+        const arq = gerarImagem(k);
+        if (await copiarImagem(arq)) recado('Imagem copiada! Agora é só colar no WhatsApp.');
+        else mostrarImagem(arq);
       }),
-      botao('WhatsApp', '', () => window.open('https://wa.me/?text=' + encodeURIComponent(gerarTexto(k)), '_blank', 'noopener'))))));
+      botao('WhatsApp', '', () => enviarWhatsApp(k))))));
   atualizadores.push(() => { total.textContent = reais(calcular(q).total); });
   atualizadores.forEach(f => f());
   $('salvo').textContent = '✓ Tudo salvo';
